@@ -259,8 +259,9 @@ nav.tabs button[aria-current=true]{color:var(--or);font-weight:600}
 {
 /* ============ إعدادات عامة ============ */
 const MODEL='claude-sonnet-5-5';           // موديل Claude المستخدم
+const MUSE_MODEL='muse-spark-1.3';         // موديل Muse من ميتا
 const TBL='sa3rati_items',BUCKET='sa3rati-photos';
-const LS='sa3rati-v1',LSP='sa3rati-pending',LSC='sa3rati-chat',LSK='sa3rati-key',LSS='sa3rati-sup',LSB='sa3rati-nobanner';
+const LS='sa3rati-v1',LSP='sa3rati-pending',LSC='sa3rati-chat',LSK='sa3rati-key',LSS='sa3rati-sup',LSB='sa3rati-nobanner',LSM='sa3rati-muse-key',LSV='sa3rati-provider';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -279,6 +280,9 @@ const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v);return true}catch(e){return false}};
+const prov=()=>lsGet(LSV)==='muse'?'muse':'claude';
+const provName=p=>(p||prov())==='muse'?'Muse':'Claude';
+const activeKey=()=>lsGet(prov()==='muse'?LSM:LSK)||'';
 const AR_DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const AR_MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const dayLabel=k=>{if(k===today())return 'اليوم';if(k===addDays(today(),-1))return 'أمس';const d=parseKey(k);return AR_DAYS[d.getDay()]+' '+d.getDate()+' '+AR_MON[d.getMonth()]};
@@ -420,7 +424,7 @@ function render(){const v=$('#view'),a=document.activeElement;
 const ro=new ResizeObserver(()=>drawChart());
 function after(){ro.disconnect();const s=$('#wChart');if(s){ro.observe(s);drawChart()}hydratePhotos();
  if(S.tab==='coach'){const t=$('#cIn');if(t)grow(t)}}
-const needKey=w=>`<div class="card"><b>${w} يحتاج مفتاح Claude API</b><p class="mut" style="margin:4px 0 10px">حطيه مرة وحدة من الإعدادات على كل جهاز.</p><button class="btn" data-act="openAI">حطي المفتاح</button></div>`;
+const needKey=w=>`<div class="card"><b>${w} يحتاج مفتاح ذكاء اصطناعي (Claude أو Muse)</b><p class="mut" style="margin:4px 0 10px">حطيه مرة وحدة من الإعدادات على كل جهاز.</p><button class="btn" data-act="openAI">حطي المفتاح</button></div>`;
 
 function todayHTML(){const p=S.profile,T=targets(p,curW()),d=getDay(S.day),t=totals(d),isT=S.day===today();
  const net=t.k-t.burn,rem=T.kcal-net,over=rem<0,pct=Math.max(0,Math.min(1,net/T.kcal)),C=326.73;
@@ -556,10 +560,12 @@ function syncHTML(){const c=supCfg();
  const reset=c.file?'':`<p><button class="chip" data-act="supReset">غيري المشروع</button></p>`;
  if(S.user)return `<p class="ok"><b>✓ المزامنة شغالة</b></p><p>الحساب: <b dir="ltr">${esc(S.user.email||'')}</b></p><p class="mut">${Object.keys(pending).length?'في تغييرات تنتظر الإنترنت.':'كل شي متزامن.'}</p><div class="row"><button class="btn ghost" data-act="syncNow">زامني الحين</button><button class="btn ghost" data-act="supOut">تسجيل خروج</button></div>`+reset;
  return `<p class="mut">سجّلي دخول بنفس الإيميل على كل أجهزتج. أول مرة اضغطي «حساب جديد».</p><label class="f" for="supEmail">الإيميل</label><input id="supEmail" type="email" dir="ltr" autocomplete="email"><label class="f" for="supPass">كلمة السر</label><input id="supPass" type="password" dir="ltr" autocomplete="current-password"><div class="row"><button class="btn" data-act="supIn">دخول</button><button class="btn ghost" data-act="supUp">حساب جديد</button></div><p id="supMsg" class="mut"></p>`+reset}
-function aiHTML(){const k=lsGet(LSK)||'';
- return `<p>تحليل الأكل بالصورة والمدرب واقتراح الوصفات تشتغل بمفتاح Claude API خاص فيج. تدفعين حسب الاستخدام — تحليل الصورة الوحدة أقل من سنت تقريباً.</p>
-<ol><li>ادخلي Claude Console وسوي حساب</li><li>اشحني رصيد من Billing</li><li>من API Keys سوي مفتاح جديد وانسخيه</li><li>الصقيه هني</li></ol><p class="mut">المفتاح ينحفظ على هالجهاز بس — ما يروح لجيتهب ولا لأي مكان ثاني. لا ترسلينه لأحد.</p>
-${k?`<p class="ok"><b>✓ المفتاح محفوظ</b> <span dir="ltr" class="mut">${esc(k.slice(0,7))}…${esc(k.slice(-4))}</span></p><div class="row"><button class="btn ghost" data-act="aiTest">جربي المفتاح</button><button class="btn ghost" data-act="aiDel">امسحي المفتاح</button></div>`:`<label class="f" for="aiKey">مفتاح Claude API</label><input id="aiKey" type="password" dir="ltr" autocomplete="off" placeholder="sk-ant-..."><button class="btn wide" data-act="aiSave">احفظي المفتاح</button>`}<p id="aiMsg" class="mut"></p>`}
+function aiHTML(){const p=prov(),k=lsGet(p==='muse'?LSM:LSK)||'',P=provName(p);
+ const pick=`<p style="margin-top:0">اختاري أي ذكاء اصطناعي يشتغل في التطبيق:</p><div class="row" style="margin-bottom:6px">${[['claude','Claude'],['muse','Muse من ميتا']].map(([v,n])=>`<button class="chip${p===v?' on':''}" data-act="prov" data-v="${v}" aria-pressed="${p===v}">${n}${lsGet(v==='muse'?LSM:LSK)?' ✓':''}</button>`).join('')}</div>`;
+ const how=p==='muse'?`<ol><li>ادخلي موقع <b dir="ltr">dev.meta.ai</b> وسجّلي دخول</li><li>سوي مفتاح API جديد وانسخيه</li><li>الصقيه هني</li></ol><p class="mut">Muse جديد، وإذا ميتا ما تسمح بالاتصال المباشر من المتصفح بيطلع لج خطأ — وقتها ارجعي لـ Claude.</p>`
+  :`<ol><li>ادخلي <b dir="ltr">platform.claude.com</b> وسوي حساب</li><li>اشحني رصيد من Billing</li><li>من API Keys سوي مفتاح جديد وانسخيه</li><li>الصقيه هني</li></ol>`;
+ return pick+`<p>تحليل الأكل بالصورة والمدرب واقتراح الوصفات تشتغل بمفتاح خاص فيج، وتدفعين حسب الاستخدام.</p>`+how+`<p class="mut">المفتاح ينحفظ على هالجهاز بس — ما يروح لجيتهب ولا لأي مكان ثاني. لا ترسلينه لأحد.</p>
+${k?`<p class="ok"><b>✓ مفتاح ${P} محفوظ</b> <span dir="ltr" class="mut">${esc(k.slice(0,7))}…${esc(k.slice(-4))}</span></p><div class="row"><button class="btn ghost" data-act="aiTest">جربي المفتاح</button><button class="btn ghost" data-act="aiDel">امسحي المفتاح</button></div>`:`<label class="f" for="aiKey">مفتاح ${P}</label><input id="aiKey" type="password" dir="ltr" autocomplete="off" placeholder="${p==='muse'?'الصقي مفتاح Muse':'sk-ant-...'}"><button class="btn wide" data-act="aiSave">احفظي المفتاح</button>`}<p id="aiMsg" class="mut"></p>`}
 function moreHTML(){const inst=standalone()?`<p class="ok"><b>✓ التطبيق مثبت على شاشتج</b></p>`:S.bip?`<button class="btn" data-act="install">ثبتي التطبيق على الشاشة</button>`:isIOS?`<p>من سفاري: اضغطي زر المشاركة <b>⬆︎</b> ← «إضافة إلى الشاشة الرئيسية».</p>`:`<p>من قائمة المتصفح <b>⋮</b> ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p>`;
  return `<h4>تثبيت التطبيق</h4>${inst}<h4>نسخة احتياطية</h4><p class="mut" style="margin-top:0">تنزلين ملف فيه كل بياناتج (بدون الصور)، وتقدرين ترجعينه بأي وقت.</p><div class="row"><button class="btn ghost" data-act="export">نزّلي نسخة</button><label class="btn ghost" for="importIn">رجّعي نسخة</label><input id="importIn" class="vh" type="file" accept="application/json,.json"></div>`}
 function settingsHTML(){const t=S.stab;return head('إعداداتي')+`<div class="seg" role="group" aria-label="الأقسام">${[['plan','خطتي'],['sync','المزامنة'],['ai','الذكاء'],['more','المزيد']].map(([k,n])=>`<button data-act="stab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div><div class="set">${t==='sync'?syncHTML():t==='ai'?aiHTML():t==='more'?moreHTML():S.profile?setupForm(S.profile):'<p class="mut">جهّزي خطتج من الصفحة الرئيسية أول.</p>'}</div>`}
@@ -575,26 +581,43 @@ function closeSheet(){S.add?.ctl?.abort();S.gen?.ctl?.abort();if(S.add?.imgUrl)U
 
 /* ============ Claude API ============ */
 async function blobB64(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(b)})}
-async function claude(body,signal){const key=lsGet(LSK);if(!key)throw {code:'nokey'};
- const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,...body})});
- if(!r.ok){let m='';try{const j=await r.json();m=(j&&j.error&&j.error.message)||''}catch(e){}throw {code:'http',status:r.status,message:m}}return r}
-async function aiText(prompt,o={}){const content=[];for(const b of o.images||[])content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await blobB64(b)}});content.push({type:'text',text:prompt});
+async function post(url,headers,body,signal){let r;
+ try{r=await fetch(url,{method:'POST',signal,headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)})}
+ catch(e){if(e&&e.name==='AbortError')throw e;throw {code:'net'}}
+ if(!r.ok){let m='';try{const j=await r.json();m=(j&&j.error&&(j.error.message||j.error))||''}catch(e){}throw {code:'http',status:r.status,message:String(m)}}return r}
+function claude(body,signal){const key=lsGet(LSK);if(!key)return Promise.reject({code:'nokey'});
+ return post('https://api.anthropic.com/v1/messages',{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model:MODEL,...body},signal)}
+function muse(body,signal){const key=lsGet(LSM);if(!key)return Promise.reject({code:'nokey'});
+ return post('https://api.meta.ai/v1/chat/completions',{'authorization':'Bearer '+key},{model:MUSE_MODEL,...body},signal)}
+async function sse(r,pick,onText){const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
+ for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+  while((i=buf.indexOf('\n'))>-1){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(d==='[DONE]')return text;
+   let ev;try{ev=JSON.parse(d)}catch(e){continue}if(ev.type==='error'||(ev.error&&!ev.choices))throw {code:'http',status:529,message:String((ev.error&&ev.error.message)||'')};
+   const t=pick(ev);if(t){text+=t;onText&&onText(text)}}}
+ return text}
+function mergeTurns(turns){const msgs=[];for(const t of turns){if(!msgs.length&&t.role!=='user')continue;const l=msgs[msgs.length-1];if(l&&l.role===t.role)l.content+='\n\n'+t.content;else msgs.push({role:t.role,content:t.content})}return msgs}
+async function aiText(prompt,o={}){const imgs=[];for(const b of o.images||[])imgs.push(await blobB64(b));
+ if(prov()==='muse'){const content=[{type:'text',text:prompt},...imgs.map(d=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+d}}))];
+  const msgs=[...(o.system?[{role:'system',content:o.system}]:[]),{role:'user',content}];
+  const r=await muse({max_completion_tokens:Math.max(4000,o.max||0),messages:msgs},o.signal);const j=await r.json();
+  const c=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;return Array.isArray(c)?c.map(x=>x.text||'').join(''):String(c||'')}
+ const content=[...imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})),{type:'text',text:prompt}];
  const r=await claude({max_tokens:o.max||2500,...(o.system?{system:o.system}:{}),messages:[{role:'user',content}]},o.signal);const j=await r.json();
  return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
 function parseJSON(t){t=String(t||'').trim();try{return JSON.parse(t)}catch(e){}const m=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(m){try{return JSON.parse(m[1])}catch(e){}}
  const a=t.search(/[\[{]/),b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(a>-1&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}throw {code:'json'}}
 const aiJSON=async(p,o={})=>parseJSON(await aiText(p,{...o,system:'ردّ بـ JSON صالح فقط، بدون أي نص قبله أو بعده.'}));
-async function aiChat(system,turns,{onText,signal}){const msgs=[];for(const t of turns){if(!msgs.length&&t.role!=='user')continue;const l=msgs[msgs.length-1];if(l&&l.role===t.role)l.content+='\n\n'+t.content;else msgs.push({role:t.role,content:t.content})}
- const r=await claude({max_tokens:1500,system,stream:true,messages:msgs},signal);const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
- for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
-  while((i=buf.indexOf('\n'))>-1){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;let ev;try{ev=JSON.parse(line.slice(5))}catch(e){continue}
-   if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){text+=ev.delta.text;onText&&onText(text)}else if(ev.type==='error')throw {code:'http',status:529,message:(ev.error&&ev.error.message)||''}}}
- return text}
-function aiErr(e){if(e&&e.name==='AbortError')return '';const c=e&&e.code,s=e&&e.status,m=String(e&&e.message||'');
- if(c==='nokey')return 'حطي مفتاح Claude API من الإعدادات عشان يشتغل الذكاء الاصطناعي.';
+async function aiChat(system,turns,{onText,signal}){const msgs=mergeTurns(turns);
+ if(prov()==='muse'){const r=await muse({max_completion_tokens:4000,stream:true,messages:[{role:'system',content:system},...msgs]},signal);
+  return sse(r,ev=>ev.choices&&ev.choices[0]&&ev.choices[0].delta&&ev.choices[0].delta.content,onText)}
+ const r=await claude({max_tokens:1500,system,stream:true,messages:msgs},signal);
+ return sse(r,ev=>ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'?ev.delta.text:'',onText)}
+function aiErr(e){if(e&&e.name==='AbortError')return '';const c=e&&e.code,s=e&&e.status,m=String(e&&e.message||''),P=provName();
+ if(c==='nokey')return 'حطي مفتاح '+P+' من الإعدادات عشان يشتغل الذكاء الاصطناعي.';
+ if(c==='net')return !navigator.onLine?'ما في إنترنت.':P==='Muse'?'ما قدرت أوصل لـ Muse — على الأغلب ميتا ما تسمح بالاتصال المباشر من المتصفح. ارجعي لـ Claude من الإعدادات ← الذكاء.':'ما قدرت أوصل لـ Claude، تأكدي من الإنترنت وجربي مرة ثانية.';
  if(c==='json')return 'ما فهمت الرد، جربي مرة ثانية.';
- if(s===401)return 'مفتاح Claude API غلط — تأكدي منه بالإعدادات.';
- if(s===400&&/credit|balance/i.test(m))return 'رصيدج في Claude API خلص — اشحني من Claude Console.';
+ if(s===401||s===403)return 'مفتاح '+P+' غلط أو ما عنده صلاحية — تأكدي منه بالإعدادات.';
+ if(s===402||(s===400&&/credit|balance|billing|quota/i.test(m)))return 'رصيدج في '+P+' خلص — اشحني من موقعهم.';
  if(s===429)return 'طلبات كثيرة ورا بعض، انتظري شوي وجربي.';
  if(s===529||s===503||s===500)return 'الخدمة زحمة الحين، جربي بعد شوي.';
  if(s===404)return 'الموديل مو متاح لحسابج.';
@@ -756,9 +779,10 @@ const ACTS={
   catch(err){msg('supMsg',(err&&err.message)||'ما قدرت أسوي الحساب',1)}b.disabled=false},
  supOut:async()=>{try{await flush();await S.sb.auth.signOut()}catch(e){}S.user=null;S.mode='local';drawSheet();render();toast('طلعتي — بياناتج باقية على هالجهاز')},
  syncNow:async()=>{if(S.mode!=='cloud')return openSettings('sync');toast('جاري المزامنة…');await flush();await pull();if(sheetFn)drawSheet();toast(S.syncMsg||'كل شي متزامن')},
- aiSave:()=>{const k=($('#aiKey')?.value||'').trim();if(!/^sk-ant-/.test(k)||k.length<30)return msg('aiMsg','المفتاح لازم يبدأ بـ sk-ant-',1);lsSet(LSK,k);S.ai=true;drawSheet();render();ACTS.aiTest()},
+ prov:a=>{lsSet(LSV,a.v==='muse'?'muse':'claude');S.ai=!!activeKey();drawSheet();render()},
+ aiSave:()=>{const k=($('#aiKey')?.value||'').trim(),m=prov()==='muse';if(m?k.length<20:(!/^sk-ant-/.test(k)||k.length<30))return msg('aiMsg',m?'تأكدي إنج نسختي المفتاح كامل':'المفتاح لازم يبدأ بـ sk-ant-',1);lsSet(m?LSM:LSK,k);S.ai=true;drawSheet();render();ACTS.aiTest()},
  aiTest:async()=>{msg('aiMsg','جاري التجربة…');try{await aiText('ردّ بكلمة وحدة: تمام',{max:20});msg('aiMsg','✓ المفتاح شغال')}catch(e){msg('aiMsg',aiErr(e),1)}},
- aiDel:(a,b)=>{if(!armed(b))return;lsSet(LSK,null);S.ai=false;drawSheet();render()},
+ aiDel:(a,b)=>{if(!armed(b))return;lsSet(prov()==='muse'?LSM:LSK,null);S.ai=!!activeKey();drawSheet();render()},
  install:async()=>{const e=S.bip;if(!e)return;S.bip=null;e.prompt();try{await e.userChoice}catch(x){}drawSheet()},
  export:()=>exportData(),
  addFood:a=>openAdd(a.m),
@@ -838,7 +862,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.bip=e;if(sheetFn&&S.stab==='more')drawSheet()});
 
 /* ============ التشغيل ============ */
-cacheLoad();S.ai=!!lsGet(LSK);S.lastToday=today();
+cacheLoad();S.ai=!!activeKey();S.lastToday=today();
 try{const c=JSON.parse(lsGet(LSC)||'[]');if(Array.isArray(c))S.chat=c.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string')}catch(e){}
 render();initCloud();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
