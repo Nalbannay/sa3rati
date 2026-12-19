@@ -1,9 +1,9 @@
 // يخلي التطبيق يفتح حتى بدون إنترنت، ويجيب آخر نسخة أول ما يكون فيه اتصال
-const V = 'sa3rati-v4';
+const V = 'sa3rati-v5';
 const SHELL = ['./', 'index.html', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k))))
@@ -12,8 +12,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  // يسأل السيرفر كل مرة إذا فيه نسخة أجدد (بدل ما ياخذ نسخة قديمة من ذاكرة المتصفح)
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
       if (r.ok) { const cp = r.clone(); caches.open(V).then(c => c.put(e.request, cp)); }
       return r;
     }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))

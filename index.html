@@ -367,7 +367,7 @@ const COLS=['days','weights','photos','recipes','shop','favs'];
 
 const S={mode:'local',sb:null,user:null,ai:false,profile:null,days:{},weights:{},photos:{},recipes:{},shop:{},favs:{},
 tab:'today',day:today(),rtab:'list',stab:'plan',chat:[],busy:false,draft:'',add:null,gen:null,wInt:1,pA:'',pB:'',rec:null,bip:null,syncMsg:'',
-plan:null,pday:null,plScroll:false,wPre:null};
+plan:null,pday:null,plScroll:false,wPre:null,plMsg:null};
 
 /* ============ التخزين: على الجهاز دايماً + مزامنة Supabase إذا مفعّلة ============ */
 let pending={};
@@ -802,17 +802,20 @@ const planDone=D=>new Set(((S.plan&&S.plan.done)||{})[D.id]||[]);
 const planKey=D=>D.date||today();
 function planLine(k){const D=planFor(k);if(!D)return '';const w=planWork(D),dn=w.filter(x=>planDone(D).has(x.i)).length;
  return `<button class="pltoday" data-act="plGo" data-d="${esc(D.id)}">${ic('dumbbell')}<span style="flex:1">${D.off?`جدولج: ${esc(D.title)} — يوم راحة`:`جدولج: ${esc(D.title)} · خلصتي ${dn} من ${w.length}`}</span>${ic('chevL')}</button>`}
-async function importPlan(file){if(!file)return;if(file.size>60e6)return toast('الملف كبير وايد');toast('جاري تجهيز الجدول…');
+async function importPlan(file){if(!file)return;const st=m=>{S.plMsg=m;if(S.tab==='train')render()};
+ if(file.size>60e6)return st({err:'الملف كبير وايد'});st({t:'جاري تجهيز الجدول… لحظة'});
  let keys=[];
  try{const P=parsePlan(await file.text()),tag='plan:'+Date.now().toString(36)+':';let n=0;
   for(const d of P.days)for(const it of d.items){if(!it.src)continue;let b=dataBlob(it.src);delete it.src;if(!b)continue;
    if(b.size>450e3)b=await toJpeg(b,1400).catch(()=>b);const k=tag+(n++);await idbPut(k,b);keys.push(k);it.img=k}
   P.keys=keys;const old=S.plan;S.plan=P;if(!savePlan()){S.plan=old;throw {msg:'ما قدرت أحفظ الجدول على الجهاز'}}
-  dropPlanImgs(old);keys=[];S.pday=null;S.tab='train';S.plScroll=true;window.scrollTo(0,0);render();toast('انضاف جدول الأسبوع')}
- catch(e){for(const k of keys)idbDel(k).catch(()=>{});toast(e&&e.msg||'ما قدرت أقرا الملف — اختاري ملف جدول التمارين')}}
+  dropPlanImgs(old);keys=[];S.plMsg=null;S.pday=null;S.tab='train';S.plScroll=true;window.scrollTo(0,0);render();toast('انضاف جدول الأسبوع')}
+ catch(e){for(const k of keys)idbDel(k).catch(()=>{});st({err:e&&e.msg||'ما قدرت أقرا الملف — اختاري ملف جدول التمارين',why:e&&e.msg?'':String(e&&(e.name||e.message)||e).slice(0,80)})}}
+const plMsgHTML=()=>S.plMsg?`<p class="${S.plMsg.err?'err':'think'}" role="status" style="margin:12px 0 0">${esc(S.plMsg.err||S.plMsg.t)}${S.plMsg.why?`<br><small class="mut" dir="ltr">${esc(S.plMsg.why)}</small>`:''}</p>`:'';
+const APPV='5';
 function trainHTML(){const P=S.plan;
  if(!P)return `<section class="band"><div class="wrap"><h2>تماريني</h2><p>حطي جدول تمارين الأسبوع هني: كل يوم تمارينه بالصور، تأشرين على اللي خلصتيه، وتسجلين التمرين ويتحسب حرقه.</p></div></section>
-<div class="wrap"><div class="card empty sec"><b>ما في جدول للحين</b><p class="mut">اختاري ملف الجدول (HTML) من جوالج، مثلاً من الواتساب أو التنزيلات.</p><label class="btn wide" for="planIn">${ic('imp')} اختاري ملف الجدول</label></div></div>`;
+<div class="wrap"><div class="card empty sec"><b>ما في جدول للحين</b><p class="mut">اختاري ملف الجدول (HTML) من جوالج، مثلاً من الواتساب أو التنزيلات.</p><label class="btn wide" for="planIn">${ic('imp')} اختاري ملف الجدول</label>${plMsgHTML()}<p class="mut" style="font-size:12px;margin:12px 0 0">نسخة التطبيق ${APPV}</p></div></div>`;
  const tk=planFor(today()),D=curPlanDay();S.pday=D.id;
  const done=planDone(D),work=planWork(D),dn=work.filter(x=>done.has(x.i)).length,key=planKey(D),canLog=key<=today();
  const logged=(getDay(key).workouts||[]).find(w=>w.plan===D.id+'@'+key);
@@ -831,8 +834,8 @@ ${D.note?`<p class="tip">${esc(D.note)}</p>`:''}
 ${work.length?`<div class="bar thick"><i style="width:${(dn/work.length*100).toFixed(0)}%;background:var(--or)"></i></div><div class="row" style="margin:0;justify-content:space-between"><span class="mut">${dn===work.length?'كفو! خلصتي كل التمارين':`خلصتي ${dn} من ${work.length}`}</span>${status}</div>`:''}</div>
 <div class="pcards">${D.items.map(card).join('')}</div>
 ${P.notes&&P.notes.length?`<section class="card sec"><h3 class="h3">ملاحظات للأسبوع</h3><ul class="pnotes">${P.notes.map(n=>`<li>${n.b?`<b>${esc(n.b)}</b> `:''}${esc(n.t)}</li>`).join('')}</ul></section>`:''}
-<div class="pfoot"><label class="btn ghost" for="planIn">${ic('imp')} جدول أسبوع جديد</label><button class="btn ghost" data-act="plDel">امسحي الجدول</button></div>
-<p class="mut" style="font-size:13px;margin:0 0 8px">الجدول وصوره محفوظين على هالجهاز بس.</p></div>`}
+<div class="pfoot"><label class="btn ghost" for="planIn">${ic('imp')} جدول أسبوع جديد</label><button class="btn ghost" data-act="plDel">امسحي الجدول</button></div>${plMsgHTML()}
+<p class="mut" style="font-size:13px;margin:0 0 8px">الجدول وصوره محفوظين على هالجهاز بس · نسخة التطبيق ${APPV}</p></div>`}
 function openPlanImg(i){const D=curPlanDay(),it=D&&D.items[num(i)];if(!it)return;
  openSheet(()=>head(esc(it.name))+plImg(it,'bigimg')+(it.en||it.sets?`<div class="tags" style="margin-top:12px">${it.sets?`<span dir="${tdir(it.sets)}">${esc(it.sets)}</span>`:''}${it.en?`<span dir="ltr">${esc(it.en)}</span>`:''}</div>`:'')+(it.cue?`<p class="tip">${esc(it.cue)}</p>`:'')+((it.txt||[]).map(t=>`<p>${esc(t)}</p>`).join('')),hydratePlan)}
 
@@ -1003,7 +1006,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.bip=e;if(sheetFn
 cacheLoad();loadPlan();S.ai=!!activeKey();S.lastToday=today();
 try{const c=JSON.parse(lsGet(LSC)||'[]');if(Array.isArray(c))S.chat=c.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string')}catch(e){}
 render();initCloud();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller,t0=Date.now();let rl=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&Date.now()-t0<20000&&!sheetFn&&!S.busy&&!(S.plMsg&&S.plMsg.t)&&!typing(document.activeElement)){rl=true;location.reload()}});
+ navigator.serviceWorker.register('sw.js').catch(()=>{})}
 }
 </script>
 </body>
