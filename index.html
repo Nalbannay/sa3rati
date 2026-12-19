@@ -248,6 +248,9 @@ label.f{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 html[dir=ltr] .flip{transform:none}
 html[dir=ltr] [data-act=day] svg,html[dir=ltr] .pltoday svg:last-child{transform:scaleX(-1)}
 .langrow{display:flex;gap:8px;flex-wrap:wrap}
+label.f.req::after{content:" *";color:var(--f);font-weight:700}
+.hero .need{background:#ffffff26;border-radius:14px;padding:10px 14px;margin-top:12px;font-weight:600}
+.need-go{margin-top:10px;display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--or2);border-color:#fff;font-weight:600}.need-go svg{width:18px;height:18px}
 .hero .langrow .chip{background:#ffffff26;border-color:#ffffff66;color:#fff}.hero .langrow .chip.on{background:#fff;border-color:#fff;color:var(--or2)}
 </style>
 
@@ -483,7 +486,7 @@ function render(){const v=$('#view'),a=document.activeElement;
  if(typing(a)&&v.contains(a)){deferred=true;return}deferred=false;
  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
  banner();
- if(!S.profile&&!(S.tab==='train'&&(S.plan||S.plMsg))){if(!v.querySelector('#setup')){v.innerHTML=`<section class="hero"><div class="wrap"><div style="margin-top:10px">${langChips()}</div><h1>هلا! خلّينا نجهّز خطتج</h1><p>جاوبي على أسئلة بسيطة عن جسمج ونشاطج وهدفج، وسعراتي يحسب لج احتياجج اليومي من السعرات والبروتين والكارب والدهون.</p></div></section><div class="wrap"><div class="card sec">${setupForm(null)}</div>${S.sb?'':''}${supCfg().url&&!S.user?`<p class="mut" style="text-align:center">عندج حساب من قبل؟ <button class="chip" data-act="openSync">سجّلي دخول وجيبي بياناتج</button></p>`:''}</div>`;trDom(v);prevForm()}return}
+ if(!S.profile&&!(S.tab==='recipes'||(S.tab==='train'&&(S.plan||S.plMsg)))){if(!v.querySelector('#setup')){v.innerHTML=`<section class="hero"><div class="wrap"><div style="margin-top:10px">${langChips()}</div><h1>هلا! خلّينا نجهّز خطتج</h1><p>جاوبي على أسئلة بسيطة عن جسمج ونشاطج وهدفج، وسعراتي يحسب لج احتياجج اليومي من السعرات والبروتين والكارب والدهون.</p><p class="need">المطلوب بس ٣ خانات: العمر والطول والوزن، وبعدها اضغطي «احفظي» تحت.</p>${S.plan?`<button class="chip need-go" data-act="tab" data-tab="train">${ic('dumbbell')} شوفي تمارينج الحين</button>`:''}</div></section><div class="wrap"><div class="card sec">${setupForm(null)}</div>${S.sb?'':''}${supCfg().url&&!S.user?`<p class="mut" style="text-align:center">عندج حساب من قبل؟ <button class="chip" data-act="openSync">سجّلي دخول وجيبي بياناتج</button></p>`:''}</div>`;trDom(v);prevForm()}return}
  const psl=$('.pdays')?.scrollLeft;
  v.innerHTML=S.tab==='recipes'?recipesHTML():S.tab==='train'?trainHTML():S.tab==='progress'?progressHTML():S.tab==='coach'?coachHTML():todayHTML();
  trDom(v);
@@ -596,9 +599,9 @@ function setupForm(p){p=p||{};const v=(k,d='')=>esc(p[k]??d),w=curW()||p.weight|
  return `<form id="setup" novalidate><div class="fg">
 <div><label class="f" for="sName">الاسم</label><input id="sName" value="${v('name')}" placeholder="اسمج" autocomplete="off"></div>
 <div><label class="f" for="sSex">الجنس</label><select id="sSex">${opt([['f','أنثى'],['m','ذكر']],p.sex||'f')}</select></div>
-<div><label class="f" for="sAge">العمر</label><input id="sAge" type="number" inputmode="numeric" value="${v('age')}" placeholder="سنة"></div>
-<div><label class="f" for="sH">الطول (سم)</label><input id="sH" type="number" inputmode="decimal" value="${v('height')}" placeholder="مثلاً 160"></div>
-<div><label class="f" for="sW">وزنج الحين (كغ)</label><input id="sW" type="number" inputmode="decimal" step="0.1" value="${esc(w)}"></div>
+<div><label class="f req" for="sAge">العمر</label><input id="sAge" type="number" inputmode="numeric" value="${v('age')}" placeholder="سنة"></div>
+<div><label class="f req" for="sH">الطول (سم)</label><input id="sH" type="number" inputmode="decimal" value="${v('height')}" placeholder="مثلاً 160"></div>
+<div><label class="f req" for="sW">وزنج الحين (كغ)</label><input id="sW" type="number" inputmode="decimal" step="0.1" value="${esc(w)}"></div>
 <div><label class="f" for="sTW">الوزن اللي تبينه (كغ)</label><input id="sTW" type="number" inputmode="decimal" step="0.1" value="${v('targetWeight')}"></div></div>
 <label class="f" for="sAct">نشاطج اليومي</label><select id="sAct">${opt(ACT,p.act||'1.375')}</select>
 <div class="fg"><div><label class="f" for="sGoal">هدفج</label><select id="sGoal">${opt(GOALS,p.goal||'lose')}</select></div>
@@ -757,13 +760,13 @@ async function analyze(kind){const A=S.add;if(!A||A.busy||!S.ai)return;let task;
 
 /* ============ الوصفات ============ */
 function openGen(kind){S.gen={kind,busy:false,r:null,err:''};openSheet(()=>{if(!S.ai)return head(kind==='ai'?'اقترحي لي وصفة':'استيراد وصفة')+needKey('اقتراح الوصفات');const top=kind==='ai'
- ?`${head('اقترحي لي وصفة')}<label class="f" for="gMeal">لأي وجبة؟</label><select id="gMeal">${['فطور','غداء','عشاء','سناك','حلى صحي','مشروب أو سموذي'].map(x=>`<option value="${x}">${x}</option>`).join('')}</select><label class="f" for="gAsk">شنو خاطرج فيه أو شنو عندج بالثلاجة؟ (اختياري)</label><textarea id="gAsk" rows="3" placeholder="مثلاً: عندي سمك وكوسة وطماط، أبي شي خفيف"></textarea><label class="chk"><input type="checkbox" id="gFit" checked><span>على السعرات اللي باقية لي اليوم</span></label><button class="btn wide" data-act="runGen">اقترحي</button>`
+ ?`${head('اقترحي لي وصفة')}<label class="f" for="gMeal">لأي وجبة؟</label><select id="gMeal">${['فطور','غداء','عشاء','سناك','حلى صحي','مشروب أو سموذي'].map(x=>`<option value="${x}">${x}</option>`).join('')}</select><label class="f" for="gAsk">شنو خاطرج فيه أو شنو عندج بالثلاجة؟ (اختياري)</label><textarea id="gAsk" rows="3" placeholder="مثلاً: عندي سمك وكوسة وطماط، أبي شي خفيف"></textarea>${S.profile?'<label class="chk"><input type="checkbox" id="gFit" checked><span>على السعرات اللي باقية لي اليوم</span></label>':''}<button class="btn wide" data-act="runGen">اقترحي</button>`
  :`${head('استيراد وصفة')}<p class="mut" style="margin:0">انسخي كابشن الريل أو التيك توك (أو أي وصفة مكتوبة) والصقيه هني، وأنا أرتبها وأحسب سعراتها.</p><label class="f" for="gTxt">نص الوصفة</label><textarea id="gTxt" rows="7" placeholder="الصقي نص الوصفة هني"></textarea><button class="btn wide" data-act="runGen">رتّبيها واحسبي السعرات</button>`;
  return top+'<div id="genRes"></div>'})}
 function drawGen(){const G=S.gen,el=$('#genRes');if(!el||!G)return;
  el.innerHTML=G.busy?`<div class="row"><span class="think">جاري التحضير…</span><button class="chip" data-act="stopGen">إيقاف</button></div>`:G.err?`<p class="err">${esc(G.err)}</p>`:G.r?`<div class="card rprev">${recipeBody(G.r)}<div class="row"><button class="btn" data-act="saveGen">احفظيها بوصفاتي</button>${G.kind==='ai'?'<button class="btn ghost" data-act="runGen">وحدة ثانية</button>':''}</div></div>`:'';trDom(el)}
 async function runGen(){const G=S.gen;if(!G||G.busy||!S.ai)return;let prompt;const dl=dietLine();
- if(G.kind==='ai'){const meal=$('#gMeal').value,ask=($('#gAsk').value||'').trim(),fit=$('#gFit').checked;const T=targets(S.profile,curW()),t=totals(getDay(today())),rem=T.kcal-t.k+t.burn;
+ if(G.kind==='ai'){const meal=$('#gMeal').value,ask=($('#gAsk').value||'').trim(),fit=!!$('#gFit')?.checked&&!!S.profile;const T=fit?targets(S.profile,curW()):null,t=totals(getDay(today())),rem=fit?T.kcal-t.k+t.burn:0;
   const fitL=fit?(rem>=200?`المتبقي لها اليوم تقريباً: ${r0(rem)} سعرة، بروتين ${r0(Math.max(0,T.p-t.p))}غ، كارب ${r0(Math.max(0,T.c-t.c))}غ، دهون ${r0(Math.max(0,T.f-t.f))}غ — خلّ الحصة الوحدة ضمن هالحدود وبروتينها عالي.`:'باقي لها سعرات قليلة اليوم، فخلّ الحصة خفيفة (حوالي 250 سعرة أو أقل).'):'';
   prompt=`أنت شيف وأخصائية تغذية. اقترح وصفة واحدة لـ${meal}، صحية وسهلة ولذيذة، وبطابع خليجي أو عربي إذا يناسب.\n${dl?dl+' الوصفة لازم تلتزم فيه ولا تستخدم أي مكوّن يمنعه.':''}\n${fitL}\n${ask?`طلبها: «${ask.slice(0,600)}»`:''}\n${G.r?`لا تكرر هذه الوصفة: ${G.r.title}`:''}\n${RECIPE_FMT}`}
  else{const txt=($('#gTxt').value||'').trim();if(txt.length<15)return toast('الصقي نص الوصفة أول');
@@ -848,7 +851,7 @@ async function sharedPlan(name,quiet){if(!quiet)plSt({t:'جاري تجهيز ا�
  try{const ch=await loadShared(name);lsSet(LSPS,name);if(ch)toast(quiet?'وصلج جدول الأسبوع الجديد':'انضاف جدول الأسبوع');else if(!quiet){S.plMsg=null;S.tab='train';render()}}
  catch(e){if(!quiet)plSt({err:e&&e.msg||(navigator.onLine?'ما قدرت أجيب الجدول، جربي مرة ثانية':'ما في إنترنت'),why:e&&e.msg?'':String(e&&(e.name||e.message)||e).slice(0,80)})}}
 const plMsgHTML=()=>S.plMsg?`<p class="${S.plMsg.err?'err':'think'}" role="status" style="margin:12px 0 0">${esc(S.plMsg.err||S.plMsg.t)}${S.plMsg.why?`<br><small class="mut" dir="ltr">${esc(S.plMsg.why)}</small>`:''}</p>`:'';
-const APPV='7';
+const APPV='8';
 function trainHTML(){const P=S.plan;
  if(!P)return `<section class="band"><div class="wrap"><h2>تماريني</h2><p>حطي جدول تمارين الأسبوع هني: كل يوم تمارينه بالصور، تأشرين على اللي خلصتيه، وتسجلين التمرين ويتحسب حرقه.</p></div></section>
 <div class="wrap"><div class="card empty sec"><b>ما في جدول للحين</b><p class="mut">اختاري ملف الجدول (HTML) من جوالج، مثلاً من الواتساب أو التنزيلات.</p><button class="btn wide" data-act="plShared">${ic('dumbbell')} حمّلي جدول الأسبوع الجاهز</button><label class="btn ghost wide" for="planIn">${ic('imp')} أو اختاري ملف الجدول</label>${plMsgHTML()}<p class="mut" style="font-size:12px;margin:12px 0 0">نسخة التطبيق ${APPV}</p></div></div>`;

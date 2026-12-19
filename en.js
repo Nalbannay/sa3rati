@@ -180,7 +180,7 @@
     'ما في جدول للحين': 'No plan yet', 'اختاري ملف الجدول (HTML) من جوالج، مثلاً من الواتساب أو التنزيلات': 'Choose the plan file (HTML) from your phone, e.g. from WhatsApp or Downloads',
     'اختاري ملف الجدول': 'Choose plan file', 'كبّري الصورة': 'Enlarge photo', 'خلصته': 'Done', 'سجّلي التمرين': 'Log workout',
     'أيام الأسبوع': 'Days of the week', 'كفو! خلصتي كل التمارين': 'Great job! All exercises done', 'ملاحظات للأسبوع': 'Notes for the week',
-    'جدول أسبوع جديد': 'New weekly plan', 'جهّزي معلوماتج عشان ينحسب حرق التمارين': 'Add your details so workout calories are counted', 'حمّلي جدول الأسبوع الجاهز': 'Load the ready weekly plan', 'أو اختاري ملف الجدول': 'or choose the plan file',
+    'جدول أسبوع جديد': 'New weekly plan', 'المطلوب بس ٣ خانات: العمر والطول والوزن، وبعدها اضغطي «احفظي» تحت': 'Only 3 fields are needed: age, height and weight. Then tap “Save” below', 'شوفي تمارينج الحين': 'See your workouts now', 'جهّزي معلوماتج عشان ينحسب حرق التمارين': 'Add your details so workout calories are counted', 'حمّلي جدول الأسبوع الجاهز': 'Load the ready weekly plan', 'أو اختاري ملف الجدول': 'or choose the plan file',
     'ما لقيت جدول الأسبوع الجاهز': "Couldn't find the ready weekly plan", 'وصلج جدول الأسبوع الجديد': 'Your new weekly plan arrived', 'ما قدرت أجيب الجدول، جربي مرة ثانية': "Couldn't load the plan, please try again", 'امسحي الجدول': 'Delete plan', 'كفو! خلصتي تمرين اليوم': "Great job! Today's workout is done", 'انمسح الجدول': 'Plan deleted',
 
     // تنبيهات
