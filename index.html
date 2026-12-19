@@ -298,6 +298,9 @@ nav.tabs button[aria-current=true]{color:var(--or);font-weight:600}
 </div></nav>
 <div id="sheet" role="dialog" aria-modal="true" aria-label="نافذة"><div class="pane"><div class="grab"></div><div id="sheetBody"></div></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<!-- خانات اختيار الملفات برا الصفحة اللي تتجدد، عشان ما تنمسح لما يرجع الجوال من شاشة اختيار الملف -->
+<input id="planIn" class="vh" type="file" tabindex="-1" aria-hidden="true">
+<input id="photoIn" class="vh" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
 
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
@@ -543,7 +546,7 @@ function progressHTML(){const p=S.profile,ws=weightsSorted(),cur=curW(),start=nu
 <section class="card full"><h3 class="h3">وزنج مع الوقت</h3><svg id="wChart" dir="ltr" height="210" style="width:100%;display:block" role="img" aria-label="رسم الوزن"></svg></section>
 <section class="card"><h3 class="h3">التزامج هالأسبوع: ${okN} من 7</h3><p class="mut" style="margin:0;font-size:14px">${lg?`سجلتي ${lg} أيام. الأخضر يعني ضمن ±10٪ من هدفج، والأصفر بعيد عنه، والخط هو هدفج ${fmt(T.kcal)} سعرة.`:'سجّلي أكلج عشان تشوفين التزامج.'}</p>
 <div class="wk">${rows.map(r=>`<div class="r"><span>${r.k===today()?'اليوم':AR_DAYS[parseKey(r.k).getDay()]}</span><div class="tr"><i class="${r.ok?'ok':''}" style="width:${(r.eat/mx*100).toFixed(1)}%"></i><u style="inset-inline-start:${(T.kcal/mx*100).toFixed(1)}%"></u></div><b>${r.eat?fmt(r.eat):'—'}</b></div>`).join('')}</div></section>
-<section class="card"><div class="mh"><span class="mi">${ic('camera')}</span><div class="t"><b>صور قبل / بعد</b><small>تشوفين التغيير حتى لو الميزان ما يوضحه</small></div><label class="add" for="photoIn" aria-label="أضيفي صورة">${ic('plus')}</label><input id="photoIn" class="vh" type="file" accept="image/*"></div>
+<section class="card"><div class="mh"><span class="mi">${ic('camera')}</span><div class="t"><b>صور قبل / بعد</b><small>تشوفين التغيير حتى لو الميزان ما يوضحه</small></div><label class="add" for="photoIn" aria-label="أضيفي صورة">${ic('plus')}</label></div>
 ${ph.length>=2?`<div class="row"><select id="pA" aria-label="صورة قبل">${opts(A)}</select><select id="pB" aria-label="صورة بعد">${opts(B)}</select></div><div class="cmp"><figure>${img(A)}<figcaption>قبل</figcaption></figure><figure>${img(B)}<figcaption>بعد</figcaption></figure></div>`:ph.length?`<div class="cmp"><figure>${img(ph[0])}<figcaption>قبل</figcaption></figure><div class="drop" style="min-height:0"><b>صورة «بعد»</b><small>أضيفيها بعد كم أسبوع وقارني</small></div></div>`:`<p class="mut">صوري نفسج بنفس المكان والإضاءة، وكرري كل أسبوعين.${S.mode==='cloud'?'':' الصور تنحفظ على هالجهاز لين تفعلين المزامنة.'}</p>`}
 ${ph.length?`<div class="strip">${ph.map(x=>`<div>${img(x)}<span>${esc(shortDate(x.date))}</span><button class="mini" data-act="delPhoto" data-id="${esc(x.id)}" aria-label="امسحي الصورة">${ic('trash')}</button></div>`).join('')}</div>`:''}</section>
 <section class="card full"><h3 class="h3">سجل الوزن</h3>${ws.length?`<ul class="items">${ws.slice(-12).reverse().map(w=>`<li><div class="n"><b>${esc(w.kg)} كغ</b><small>${esc(dayLabel(w.date))}</small></div><button class="mini" data-act="delWeight" data-id="${esc(w.date)}" aria-label="امسحي">${ic('trash')}</button></li>`).join('')}</ul>`:'<p class="mut">ما في أوزان مسجلة.</p>'}</section>
@@ -807,10 +810,9 @@ async function importPlan(file){if(!file)return;if(file.size>60e6)return toast('
   P.keys=keys;const old=S.plan;S.plan=P;if(!savePlan()){S.plan=old;throw {msg:'ما قدرت أحفظ الجدول على الجهاز'}}
   dropPlanImgs(old);keys=[];S.pday=null;S.tab='train';S.plScroll=true;window.scrollTo(0,0);render();toast('انضاف جدول الأسبوع')}
  catch(e){for(const k of keys)idbDel(k).catch(()=>{});toast(e&&e.msg||'ما قدرت أقرا الملف — اختاري ملف جدول التمارين')}}
-const planInput=`<input id="planIn" class="vh" type="file" accept=".html,.htm,text/html">`;
 function trainHTML(){const P=S.plan;
  if(!P)return `<section class="band"><div class="wrap"><h2>تماريني</h2><p>حطي جدول تمارين الأسبوع هني: كل يوم تمارينه بالصور، تأشرين على اللي خلصتيه، وتسجلين التمرين ويتحسب حرقه.</p></div></section>
-<div class="wrap"><div class="card empty sec"><b>ما في جدول للحين</b><p class="mut">اختاري ملف الجدول (HTML) من جوالج، مثلاً من الواتساب أو التنزيلات.</p><label class="btn wide" for="planIn">${ic('imp')} اختاري ملف الجدول</label>${planInput}</div></div>`;
+<div class="wrap"><div class="card empty sec"><b>ما في جدول للحين</b><p class="mut">اختاري ملف الجدول (HTML) من جوالج، مثلاً من الواتساب أو التنزيلات.</p><label class="btn wide" for="planIn">${ic('imp')} اختاري ملف الجدول</label></div></div>`;
  const tk=planFor(today()),D=curPlanDay();S.pday=D.id;
  const done=planDone(D),work=planWork(D),dn=work.filter(x=>done.has(x.i)).length,key=planKey(D),canLog=key<=today();
  const logged=(getDay(key).workouts||[]).find(w=>w.plan===D.id+'@'+key);
@@ -829,7 +831,7 @@ ${D.note?`<p class="tip">${esc(D.note)}</p>`:''}
 ${work.length?`<div class="bar thick"><i style="width:${(dn/work.length*100).toFixed(0)}%;background:var(--or)"></i></div><div class="row" style="margin:0;justify-content:space-between"><span class="mut">${dn===work.length?'كفو! خلصتي كل التمارين':`خلصتي ${dn} من ${work.length}`}</span>${status}</div>`:''}</div>
 <div class="pcards">${D.items.map(card).join('')}</div>
 ${P.notes&&P.notes.length?`<section class="card sec"><h3 class="h3">ملاحظات للأسبوع</h3><ul class="pnotes">${P.notes.map(n=>`<li>${n.b?`<b>${esc(n.b)}</b> `:''}${esc(n.t)}</li>`).join('')}</ul></section>`:''}
-<div class="pfoot"><label class="btn ghost" for="planIn">${ic('imp')} جدول أسبوع جديد</label><button class="btn ghost" data-act="plDel">امسحي الجدول</button></div>${planInput}
+<div class="pfoot"><label class="btn ghost" for="planIn">${ic('imp')} جدول أسبوع جديد</label><button class="btn ghost" data-act="plDel">امسحي الجدول</button></div>
 <p class="mut" style="font-size:13px;margin:0 0 8px">الجدول وصوره محفوظين على هالجهاز بس.</p></div>`}
 function openPlanImg(i){const D=curPlanDay(),it=D&&D.items[num(i)];if(!it)return;
  openSheet(()=>head(esc(it.name))+plImg(it,'bigimg')+(it.en||it.sets?`<div class="tags" style="margin-top:12px">${it.sets?`<span dir="${tdir(it.sets)}">${esc(it.sets)}</span>`:''}${it.en?`<span dir="ltr">${esc(it.en)}</span>`:''}</div>`:'')+(it.cue?`<p class="tip">${esc(it.cue)}</p>`:'')+((it.txt||[]).map(t=>`<p>${esc(t)}</p>`).join('')),hydratePlan)}
