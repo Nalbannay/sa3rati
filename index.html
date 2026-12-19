@@ -483,7 +483,7 @@ function render(){const v=$('#view'),a=document.activeElement;
  if(typing(a)&&v.contains(a)){deferred=true;return}deferred=false;
  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.tab)));
  banner();
- if(!S.profile){if(!v.querySelector('#setup')){v.innerHTML=`<section class="hero"><div class="wrap"><div style="margin-top:10px">${langChips()}</div><h1>هلا! خلّينا نجهّز خطتج</h1><p>جاوبي على أسئلة بسيطة عن جسمج ونشاطج وهدفج، وسعراتي يحسب لج احتياجج اليومي من السعرات والبروتين والكارب والدهون.</p></div></section><div class="wrap"><div class="card sec">${setupForm(null)}</div>${S.sb?'':''}${supCfg().url&&!S.user?`<p class="mut" style="text-align:center">عندج حساب من قبل؟ <button class="chip" data-act="openSync">سجّلي دخول وجيبي بياناتج</button></p>`:''}</div>`;trDom(v);prevForm()}return}
+ if(!S.profile&&!(S.tab==='train'&&(S.plan||S.plMsg))){if(!v.querySelector('#setup')){v.innerHTML=`<section class="hero"><div class="wrap"><div style="margin-top:10px">${langChips()}</div><h1>هلا! خلّينا نجهّز خطتج</h1><p>جاوبي على أسئلة بسيطة عن جسمج ونشاطج وهدفج، وسعراتي يحسب لج احتياجج اليومي من السعرات والبروتين والكارب والدهون.</p></div></section><div class="wrap"><div class="card sec">${setupForm(null)}</div>${S.sb?'':''}${supCfg().url&&!S.user?`<p class="mut" style="text-align:center">عندج حساب من قبل؟ <button class="chip" data-act="openSync">سجّلي دخول وجيبي بياناتج</button></p>`:''}</div>`;trDom(v);prevForm()}return}
  const psl=$('.pdays')?.scrollLeft;
  v.innerHTML=S.tab==='recipes'?recipesHTML():S.tab==='train'?trainHTML():S.tab==='progress'?progressHTML():S.tab==='coach'?coachHTML():todayHTML();
  trDom(v);
@@ -848,12 +848,12 @@ async function sharedPlan(name,quiet){if(!quiet)plSt({t:'جاري تجهيز ا�
  try{const ch=await loadShared(name);lsSet(LSPS,name);if(ch)toast(quiet?'وصلج جدول الأسبوع الجديد':'انضاف جدول الأسبوع');else if(!quiet){S.plMsg=null;S.tab='train';render()}}
  catch(e){if(!quiet)plSt({err:e&&e.msg||(navigator.onLine?'ما قدرت أجيب الجدول، جربي مرة ثانية':'ما في إنترنت'),why:e&&e.msg?'':String(e&&(e.name||e.message)||e).slice(0,80)})}}
 const plMsgHTML=()=>S.plMsg?`<p class="${S.plMsg.err?'err':'think'}" role="status" style="margin:12px 0 0">${esc(S.plMsg.err||S.plMsg.t)}${S.plMsg.why?`<br><small class="mut" dir="ltr">${esc(S.plMsg.why)}</small>`:''}</p>`:'';
-const APPV='6';
+const APPV='7';
 function trainHTML(){const P=S.plan;
  if(!P)return `<section class="band"><div class="wrap"><h2>تماريني</h2><p>حطي جدول تمارين الأسبوع هني: كل يوم تمارينه بالصور، تأشرين على اللي خلصتيه، وتسجلين التمرين ويتحسب حرقه.</p></div></section>
 <div class="wrap"><div class="card empty sec"><b>ما في جدول للحين</b><p class="mut">اختاري ملف الجدول (HTML) من جوالج، مثلاً من الواتساب أو التنزيلات.</p><button class="btn wide" data-act="plShared">${ic('dumbbell')} حمّلي جدول الأسبوع الجاهز</button><label class="btn ghost wide" for="planIn">${ic('imp')} أو اختاري ملف الجدول</label>${plMsgHTML()}<p class="mut" style="font-size:12px;margin:12px 0 0">نسخة التطبيق ${APPV}</p></div></div>`;
  const tk=planFor(today()),D=curPlanDay();S.pday=D.id;
- const done=planDone(D),work=planWork(D),dn=work.filter(x=>done.has(x.i)).length,key=planKey(D),canLog=key<=today();
+ const done=planDone(D),work=planWork(D),dn=work.filter(x=>done.has(x.i)).length,key=planKey(D),canLog=key<=today()&&!!S.profile;
  const logged=(getDay(key).workouts||[]).find(w=>w.plan===D.id+'@'+key);
  const chips=P.days.map(d=>{const w=planWork(d),all=w.length&&w.every(x=>planDone(d).has(x.i));
   return `<button role="tab" class="pday${d.id===D.id?' on':''}${d.off?' off':''}${tk&&tk.id===d.id?' td':''}" aria-selected="${d.id===D.id}" data-act="plDay" data-d="${esc(d.id)}"><span>${esc(d.dname)}</span><b>${d.dnum||'·'}</b><small${DA}>${all?'✓ ':''}${esc(d.short||d.title)}</small></button>`}).join('');
@@ -863,11 +863,12 @@ function trainHTML(){const P=S.plan;
 <div class="ptop">${it.badge?`<span class="pnum${it.k!=='ex'?' alt':''}">${esc(it.badge)}</span>`:'<span></span>'}${it.sets?`<span class="psets" dir="${tdir(it.sets)}">${esc(it.sets)}</span>`:''}</div>
 <b class="pnm"${DA}>${esc(plName(it))}</b>${plSub(it)?`<small class="pen"><bdi dir="${HAS_AR.test(plSub(it))?'rtl':'ltr'}">${esc(plSub(it))}</bdi></small>`:''}${it.cue?`<p class="pcue"${DA}>${esc(it.cue)}</p>`:''}
 <label class="chk pck"><input type="checkbox" data-act="plDone" data-i="${i}"${ok?' checked':''}><span>خلصته</span></label></div></article>`};
- const status=!work.length?'':logged?`<span class="ok"><b>✓ انسجل: ${r0(logged.min)} دقيقة · ${fmt(logged.kcal)} سعرة</b></span>`:canLog?`<button class="btn${dn===work.length?'':' ghost'}" data-act="plLog">${ic('dumbbell')} سجّلي التمرين</button>`:`<span class="mut">${esc(dayLabel(key))}</span>`;
+ const status=!work.length?'':logged?`<span class="ok"><b>✓ انسجل: ${r0(logged.min)} دقيقة · ${fmt(logged.kcal)} سعرة</b></span>`:canLog?`<button class="btn${dn===work.length?'':' ghost'}" data-act="plLog">${ic('dumbbell')} سجّلي التمرين</button>`:(key>today()?`<span class="mut">${esc(dayLabel(key))}</span>`:'');
  return `<section class="band"><div class="wrap"><h2>${esc(P.title)}</h2>${P.sub?`<p${DA}>${esc(P.sub)}</p>`:''}<div class="pdays" role="tablist" aria-label="أيام الأسبوع">${chips}</div></div></section>
 <div class="wrap"><div class="card pdh sec"><div class="mh"><div class="t"><b>${esc(D.dname)} — ${esc(D.title)}${tk&&tk.id===D.id?'<span class="tbadge">اليوم</span>':''}</b>${D.focus?`<small${DA}>${esc(D.focus)}</small>`:''}</div></div>
 ${D.note?`<p class="tip"${DA}>${esc(D.note)}</p>`:''}
 ${work.length?`<div class="bar thick"><i style="width:${(dn/work.length*100).toFixed(0)}%;background:var(--or)"></i></div><div class="row" style="margin:0;justify-content:space-between"><span class="mut">${dn===work.length?'كفو! خلصتي كل التمارين':`خلصتي ${dn} من ${work.length}`}</span>${status}</div>`:''}</div>
+${S.profile?'':`<button class="pltoday" data-act="tab" data-tab="today">${ic('scale')}<span style="flex:1">جهّزي معلوماتج عشان ينحسب حرق التمارين</span>${ic('chevL')}</button>`}
 <div class="pcards">${D.items.map(card).join('')}</div>
 ${P.notes&&P.notes.length?`<section class="card sec"><h3 class="h3">ملاحظات للأسبوع</h3><ul class="pnotes">${P.notes.map(n=>`<li${DA}>${n.b?`<b>${esc(n.b)}</b> `:''}${esc(n.t)}</li>`).join('')}</ul></section>`:''}
 <div class="pfoot"><label class="btn ghost" for="planIn">${ic('imp')} جدول أسبوع جديد</label><button class="btn ghost" data-act="plDel">امسحي الجدول</button></div>${plMsgHTML()}
