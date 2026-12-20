@@ -1,5 +1,5 @@
 // يخلي التطبيق يفتح حتى بدون إنترنت، ويجيب آخر نسخة أول ما يكون فيه اتصال
-const V = 'sa3rati-v8';
+const V = 'sa3rati-v9';
 const SHELL = ['./', 'index.html', 'config.js', 'vendor/supabase.js', 'en.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 self.addEventListener('install', e => {
@@ -19,4 +19,12 @@ self.addEventListener('fetch', e => {
       return r;
     }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
   );
+});
+// لما تضغطين على تنبيه الصيام يفتح التطبيق على «صيامي»
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    for (const c of cs) { if ('focus' in c) return c.focus(); }
+    return self.clients.openWindow('./?tab=fast');
+  }));
 });

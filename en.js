@@ -16,7 +16,7 @@
   const X = Object.assign({}, DAY, MET, {
     // عام
     'سعراتي': 'Sa3rati', 'الإعدادات': 'Settings', 'لحظة…': 'One moment…', 'الأقسام': 'Sections', 'نافذة': 'Dialog',
-    'اليوم': 'Today', 'أمس': 'Yesterday', 'تماريني': 'Workouts', 'وصفاتي': 'Recipes', 'تقدمي': 'Progress', 'المدرب': 'Coach',
+    'اليوم': 'Today', 'أمس': 'Yesterday', 'صيامي': 'Fasting', 'تماريني': 'Workouts', 'وصفاتي': 'Recipes', 'تقدمي': 'Progress', 'المدرب': 'Coach',
     'الفطور': 'Breakfast', 'الغداء': 'Lunch', 'العشاء': 'Dinner', 'سناك': 'Snack',
     'خامل (شغل مكتبي بدون رياضة)': 'Sedentary (desk job, no exercise)',
     'خفيف (رياضة ١–٣ أيام بالأسبوع)': 'Light (exercise 1–3 days a week)',
@@ -268,6 +268,7 @@
     if (s == null) return s; s = String(s); if (!AR.test(s)) return s;
     const lead = s.match(/^\s*/)[0], trail = s.match(/\s*$/)[0], t = s.trim();
     let r = core(t); if (r != null) return lead + r + trail;
+    if (/؟$/.test(t)) { r = core(t.slice(0, -1).trim()); if (r != null) return lead + r + '?' + trail }
     const m = t.match(/^([^\u0600-\u06FFA-Za-z0-9«(]*)([\s\S]*?)([^\u0600-\u06FFA-Za-z0-9)»]*)$/);
     if (m && (m[1] || m[3]) && m[2]) { r = core(m[2]); if (r != null) return lead + fixAff(m[1]) + r + fixAff(m[3]) + trail }
     return s;
