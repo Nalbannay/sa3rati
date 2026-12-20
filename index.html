@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="سعراتي">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-amber.png">
+<link rel="icon" type="image/png" href="icons/favicon-amber.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -964,7 +964,7 @@ async function sharedPlan(name,quiet){if(!quiet)plSt({t:'جاري تجهيز ا�
  try{const ch=await loadShared(name);lsSet(LSPS,name);if(ch)toast(quiet?'وصلج جدول الأسبوع الجديد':'انضاف جدول الأسبوع');else if(!quiet){S.plMsg=null;S.tab='train';render()}}
  catch(e){if(!quiet)plSt({err:e&&e.msg||(navigator.onLine?'ما قدرت أجيب الجدول، جربي مرة ثانية':'ما في إنترنت'),why:e&&e.msg?'':String(e&&(e.name||e.message)||e).slice(0,80)})}}
 const plMsgHTML=()=>S.plMsg?`<p class="${S.plMsg.err?'err':'think'}" role="status" style="margin:12px 0 0">${esc(S.plMsg.err||S.plMsg.t)}${S.plMsg.why?`<br><small class="mut" dir="ltr">${esc(S.plMsg.why)}</small>`:''}</p>`:'';
-const APPV='9';
+const APPV='10';
 function trainHTML(){const P=S.plan;
  if(!P)return `<section class="band"><div class="wrap"><h2>تماريني</h2><p>حطي جدول تمارين الأسبوع هني: كل يوم تمارينه بالصور، تأشرين على اللي خلصتيه، وتسجلين التمرين ويتحسب حرقه.</p></div></section>
 <div class="wrap"><div class="card empty sec"><b>ما في جدول للحين</b><p class="mut">اختاري ملف الجدول (HTML) من جوالج، مثلاً من الواتساب أو التنزيلات.</p><button class="btn wide" data-act="plShared">${ic('dumbbell')} حمّلي جدول الأسبوع الجاهز</button><label class="btn ghost wide" for="planIn">${ic('imp')} أو اختاري ملف الجدول</label>${plMsgHTML()}<p class="mut" style="font-size:12px;margin:12px 0 0">نسخة التطبيق ${APPV}</p></div></div>`;
@@ -1196,8 +1196,8 @@ function schedNotifs(){const F=S.profile&&fset(),ok=!!F&&F.notif&&('Notification
  const ev=ok?upcoming():[],key=JSON.stringify(ev.map(e=>[e.t,e.title]));if(key===nKey)return;nKey=key;nTs.forEach(clearTimeout);nTs=[];
  const now=Date.now();for(const e of ev){const d=e.t-now;if(d>0&&d<36*3.6e6)nTs.push(setTimeout(()=>notify(e.title,e.body),d))}}
 async function notify(title,body){if(document.visibilityState==='visible')toast(title);
- try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,{body,icon:'icons/icon-192.png',badge:'icons/favicon.png',tag:'sa3rati-'+Date.now(),lang:EN?'en':'ar',dir:EN?'ltr':'rtl',vibrate:[120,60,120]});return}
-  new Notification(title,{body,icon:'icons/icon-192.png'})}catch(e){}}
+ try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,{body,icon:'icons/icon-192-amber.png',badge:'icons/favicon-amber.png',tag:'sa3rati-'+Date.now(),lang:EN?'en':'ar',dir:EN?'ltr':'rtl',vibrate:[120,60,120]});return}
+  new Notification(title,{body,icon:'icons/icon-192-amber.png'})}catch(e){}}
 const icsD=ms=>{const d=new Date(ms);return d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+'00Z'};
 const icsE=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
 function icsFold(line){const enc=new TextEncoder();let out='',n=0;for(const ch of line){const b=enc.encode(ch).length;if(n+b>73){out+='\r\n ';n=1}out+=ch;n+=b}return out}
