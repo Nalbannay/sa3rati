@@ -944,9 +944,9 @@ function commitPlan(P,keys){const old=S.plan;S.plan=P;if(!savePlan()){S.plan=old
 async function importPlan(file){if(!file)return;
  if(file.size>60e6)return plSt({err:'الملف كبير وايد'});plSt({t:'جاري تجهيز الجدول… لحظة'});
  let keys=[];
- try{const P=parsePlan(await file.text()),tag='plan:'+Date.now().toString(36)+':';let n=0;
-  for(const d of P.days)for(const it of d.items){if(!it.src)continue;let b=dataBlob(it.src);delete it.src;if(!b)continue;
-   if(b.size>450e3)b=await toJpeg(b,1400).catch(()=>b);const k=tag+(n++);await idbPut(k,b);keys.push(k);it.img=k}
+ try{const P=parsePlan(await file.text()),tag='plan:'+Date.now().toString(36)+':',same=new Map();let n=0;
+  for(const d of P.days)for(const it of d.items){if(!it.src)continue;const src=it.src;delete it.src;if(same.has(src)){it.img=same.get(src);continue}let b=dataBlob(src);if(!b)continue;
+   if(b.size>450e3&&!/gif|webp/i.test(b.type))b=await toJpeg(b,1400).catch(()=>b);const k=tag+(n++);await idbPut(k,b);keys.push(k);it.img=k;same.set(src,k)}
   P.keys=keys;commitPlan(P,keys);keys=[];lsSet(LSPS,null);toast('انضاف جدول الأسبوع')}
  catch(e){for(const k of keys)idbDel(k).catch(()=>{});plSt({err:e&&e.msg||'ما قدرت أقرا الملف — اختاري ملف جدول التمارين',why:e&&e.msg?'':String(e&&(e.name||e.message)||e).slice(0,80)})}}
 /* الجدول المشترك: ينحط في مجلد plans بالريبو، والرابط ?plan=week يحمّله ويتحدث بروحه كل ما انرفع جدول جديد */
@@ -954,17 +954,17 @@ const LSPS='sa3rati-plan-sub',SHARED='week';
 async function loadShared(name){const base='plans/'+name+'/';const r=await fetch(base+'plan.json',{cache:'no-cache'});if(!r.ok)throw {msg:'ما لقيت جدول الأسبوع الجاهز'};
  const P=await r.json();if(!P||!Array.isArray(P.days)||!P.days.length)throw {msg:'ما لقيت جدول الأسبوع الجاهز'};
  if(S.plan&&S.plan.src===name&&S.plan.rev===P.rev)return false;
- const tag='plan:'+Date.now().toString(36)+':',keys=[];let n=0;
+ const tag='plan:'+Date.now().toString(36)+':',keys=[],got={};let n=0;
  try{for(const d of P.days){d.items=(d.items||[]).slice(0,30);d.date=matchDate(d.dname,d.dnum);d.off=!d.items.some(i=>i.k!=='rest');
-   for(const it of d.items){const f=String(it.file||'');delete it.file;delete it.img;if(!/^[\w.-]+\.(jpe?g|png|webp)$/i.test(f))continue;
-    const ir=await fetch(base+f);if(!ir.ok)continue;const k=tag+(n++);await idbPut(k,await ir.blob());keys.push(k);it.img=k}}
+   for(const it of d.items){const f=String(it.file||'');delete it.file;delete it.img;if(!/^[\w.-]+\.(jpe?g|png|webp|gif)$/i.test(f))continue;
+    if(got[f]){it.img=got[f];continue}const ir=await fetch(base+f);if(!ir.ok)continue;const k=tag+(n++);await idbPut(k,await ir.blob());keys.push(k);it.img=got[f]=k}}
   P.v=1;P.src=name;P.keys=keys;P.done=S.plan&&S.plan.src===name&&S.plan.week===P.week?S.plan.done||{}:{};P.at=Date.now();commitPlan(P,keys);return true}
  catch(e){for(const k of keys)idbDel(k).catch(()=>{});throw e}}
 async function sharedPlan(name,quiet){if(!quiet)plSt({t:'جاري تجهيز الجدول… لحظة'});
  try{const ch=await loadShared(name);lsSet(LSPS,name);if(ch)toast(quiet?'وصلج جدول الأسبوع الجديد':'انضاف جدول الأسبوع');else if(!quiet){S.plMsg=null;S.tab='train';render()}}
  catch(e){if(!quiet)plSt({err:e&&e.msg||(navigator.onLine?'ما قدرت أجيب الجدول، جربي مرة ثانية':'ما في إنترنت'),why:e&&e.msg?'':String(e&&(e.name||e.message)||e).slice(0,80)})}}
 const plMsgHTML=()=>S.plMsg?`<p class="${S.plMsg.err?'err':'think'}" role="status" style="margin:12px 0 0">${esc(S.plMsg.err||S.plMsg.t)}${S.plMsg.why?`<br><small class="mut" dir="ltr">${esc(S.plMsg.why)}</small>`:''}</p>`:'';
-const APPV='10';
+const APPV='11';
 function trainHTML(){const P=S.plan;
  if(!P)return `<section class="band"><div class="wrap"><h2>تماريني</h2><p>حطي جدول تمارين الأسبوع هني: كل يوم تمارينه بالصور، تأشرين على اللي خلصتيه، وتسجلين التمرين ويتحسب حرقه.</p></div></section>
 <div class="wrap"><div class="card empty sec"><b>ما في جدول للحين</b><p class="mut">اختاري ملف الجدول (HTML) من جوالج، مثلاً من الواتساب أو التنزيلات.</p><button class="btn wide" data-act="plShared">${ic('dumbbell')} حمّلي جدول الأسبوع الجاهز</button><label class="btn ghost wide" for="planIn">${ic('imp')} أو اختاري ملف الجدول</label>${plMsgHTML()}<p class="mut" style="font-size:12px;margin:12px 0 0">نسخة التطبيق ${APPV}</p></div></div>`;

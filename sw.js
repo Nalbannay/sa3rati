@@ -1,5 +1,5 @@
 // يخلي التطبيق يفتح حتى بدون إنترنت، ويجيب آخر نسخة أول ما يكون فيه اتصال
-const V = 'sa3rati-v10';
+const V = 'sa3rati-v11';
 const SHELL = ['./', 'index.html', 'config.js', 'vendor/supabase.js', 'en.js', 'manifest.webmanifest',
   'icons/icon-192-amber.png', 'icons/icon-512-amber.png', 'icons/apple-touch-icon-amber.png', 'icons/favicon-amber.png'];
 self.addEventListener('install', e => {
